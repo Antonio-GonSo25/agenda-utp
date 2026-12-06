@@ -1,0 +1,812 @@
+{
+  "info": {
+    "name": "Agenda UTP - API de eventos",
+    "description": "Colección de pruebas de la API de Agenda UTP. Ejecútala completa con el Runner (en orden). Ajusta la variable baseUrl si tu carpeta es distinta.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 Cerrar sesión (limpiar)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/sesion.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sesion.php"
+          ]
+        },
+        "description": "Empieza sin sesión para que las pruebas sean reproducibles."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Listar eventos (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const c = pm.response.json();",
+              "pm.test('Trae total y la lista datos', () => { pm.expect(c.total).to.be.a('number'); pm.expect(c.datos).to.be.an('array'); });",
+              "pm.test('Solo eventos publicados y activos', () => c.datos.forEach(e => { pm.expect(e.publicado).to.be.true; pm.expect(e.activo).to.be.true; }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Filtrar por tipo (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?tipo=charla",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "tipo",
+              "value": "charla"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Todos son charlas', () => pm.response.json().datos.forEach(e => pm.expect(e.tipo).to.eql('charla')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Obtener un evento (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "1"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const e = pm.response.json().datos;",
+              "pm.test('Es el evento 1', () => pm.expect(e.id).to.eql(1));",
+              "pm.test('Tipos correctos', () => { pm.expect(e.cupo).to.be.a('number'); pm.expect(e.publicado).to.be.a('boolean'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Evento inexistente (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id=999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "999"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('Error comprensible', () => pm.expect(pm.response.json().error.codigo).to.eql('no_encontrado'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Id inválido (400)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id=abc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "abc"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Código id_invalido', () => pm.expect(pm.response.json().error.codigo).to.eql('id_invalido'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Crear sin sesión (401)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+              "pm.test('Código no_autenticado', () => pm.expect(pm.response.json().error.codigo).to.eql('no_autenticado'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Iniciar sesión como usuario (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sesion.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sesion.php"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"ana.perez@utp.ac.pa\",\n  \"password\": \"Usuario123!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const u = pm.response.json().datos;",
+              "pm.test('Rol usuario', () => pm.expect(u.rol).to.eql('usuario'));",
+              "pm.test('No expone la contraseña', () => pm.expect(pm.response.text()).to.not.include('password'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Crear como usuario normal (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+              "pm.test('Código sin_permiso', () => pm.expect(pm.response.json().error.codigo).to.eql('sin_permiso'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Login con clave incorrecta (401)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sesion.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sesion.php"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@utp.ac.pa\",\n  \"password\": \"incorrecta\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+              "pm.test('Código credenciales_invalidas', () => pm.expect(pm.response.json().error.codigo).to.eql('credenciales_invalidas'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Iniciar sesión como admin (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sesion.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sesion.php"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@utp.ac.pa\",\n  \"password\": \"Admin123!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Rol admin', () => pm.expect(pm.response.json().datos.rol).to.eql('admin'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Crear con datos inválidos (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"\",\n  \"tipo\": \"fiesta\",\n  \"cupo\": 0,\n  \"fecha_inicio\": \"mañana\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+              "const d = pm.response.json().error.detalles;",
+              "pm.test('Indica el error de cada campo', () => { pm.expect(d).to.have.property('titulo'); pm.expect(d).to.have.property('cupo'); pm.expect(d).to.have.property('tipo'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Crear sin JSON (415)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/plain"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "titulo=Hackathon"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('415 Unsupported Media Type', () => pm.response.to.have.status(415));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Crear evento (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Hackathon UTP 2027\",\n  \"descripcion\": \"Competencia de programación de 24 horas por equipos.\",\n  \"tipo\": \"evento\",\n  \"categoria_id\": 1,\n  \"facilitador\": \"Capítulo estudiantil de computación\",\n  \"lugar\": \"Lobby del Edificio 3\",\n  \"modalidad\": \"presencial\",\n  \"fecha_inicio\": \"{{inicio}}\",\n  \"fecha_fin\": \"{{fin}}\",\n  \"fecha_limite_inscripcion\": \"{{limite}}\",\n  \"cupo\": 50,\n  \"publicado\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Cabecera Location', () => pm.response.to.have.header('Location'));",
+              "const e = pm.response.json().datos;",
+              "pm.test('Datos guardados', () => { pm.expect(e.titulo).to.eql('Hackathon UTP 2027'); pm.expect(e.cupo).to.eql(50); });",
+              "pm.collectionVariables.set('eventoId', e.id);"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Fechas del evento de prueba: dentro de 20 días (siempre en el futuro)",
+              "const f = (dias, hora) => {",
+              "  const d = new Date(Date.now() + dias * 86400000);",
+              "  const p = n => String(n).padStart(2, '0');",
+              "  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${hora}`;",
+              "};",
+              "pm.collectionVariables.set('inicio', f(20, '10:00:00'));",
+              "pm.collectionVariables.set('fin', f(20, '12:00:00'));",
+              "pm.collectionVariables.set('limite', f(19, '23:59:00'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Actualizar evento (200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id={{eventoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{eventoId}}"
+            }
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Hackathon UTP 2027\",\n  \"descripcion\": \"Competencia de programación de 24 horas por equipos.\",\n  \"tipo\": \"evento\",\n  \"categoria_id\": 1,\n  \"facilitador\": \"Capítulo estudiantil de computación\",\n  \"lugar\": \"Lobby del Edificio 3\",\n  \"modalidad\": \"presencial\",\n  \"fecha_inicio\": \"{{inicio}}\",\n  \"fecha_fin\": \"{{fin}}\",\n  \"fecha_limite_inscripcion\": \"{{limite}}\",\n  \"cupo\": 60,\n  \"publicado\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Cupo actualizado a 60', () => pm.expect(pm.response.json().datos.cupo).to.eql(60));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Actualizar con cupo menor que los inscritos (422)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id=2",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "2"
+            }
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Charla: Inteligencia Artificial hoy\",\n  \"descripcion\": \"Competencia de programación de 24 horas por equipos.\",\n  \"tipo\": \"evento\",\n  \"categoria_id\": 1,\n  \"facilitador\": \"Capítulo estudiantil de computación\",\n  \"lugar\": \"Lobby del Edificio 3\",\n  \"modalidad\": \"presencial\",\n  \"fecha_inicio\": \"{{inicio}}\",\n  \"fecha_fin\": \"{{fin}}\",\n  \"fecha_limite_inscripcion\": \"{{limite}}\",\n  \"cupo\": 1,\n  \"publicado\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+              "pm.test('Error en el cupo', () => pm.expect(pm.response.json().error.detalles).to.have.property('cupo'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Método no permitido (405)",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "1"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('405 Method Not Allowed', () => pm.response.to.have.status(405));",
+              "pm.test('Cabecera Allow', () => pm.expect(pm.response.headers.get('Allow')).to.include('PUT'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Eliminar evento sin inscripciones (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id={{eventoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{eventoId}}"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Consultar el evento eliminado (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id={{eventoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{eventoId}}"
+            }
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Eliminar evento con historial: se desactiva (200)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/eventos.php?id=11",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "eventos.php"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "11"
+            }
+          ]
+        },
+        "description": "El evento 11 (Robótica) ya está desactivado y tiene historial: demuestra la regla sin modificar los datos de demostración."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Queda desactivado, no borrado (RN-05)', () => pm.expect(pm.response.json().datos.activo).to.be.false);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Cerrar sesión (204)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/sesion.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sesion.php"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/agenda-utp/public/api"
+    },
+    {
+      "key": "eventoId",
+      "value": ""
+    },
+    {
+      "key": "inicio",
+      "value": ""
+    },
+    {
+      "key": "fin",
+      "value": ""
+    },
+    {
+      "key": "limite",
+      "value": ""
+    }
+  ]
+}

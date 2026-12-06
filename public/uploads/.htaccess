@@ -1,0 +1,4 @@
+# Las imágenes subidas solo se muestran: nunca se ejecuta código en esta carpeta
+<FilesMatch "\.(php|phtml|phar|php\d)$">
+    Require all denied
+</FilesMatch>

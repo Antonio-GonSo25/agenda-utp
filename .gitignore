@@ -1,0 +1,13 @@
+# Configuración real (contiene la contraseña de la base de datos)
+config/config.php
+
+# Imágenes subidas desde el panel de administración (se conserva la carpeta)
+public/uploads/eventos/*
+!public/uploads/eventos/.gitkeep
+
+# Archivos del sistema y de editores
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
